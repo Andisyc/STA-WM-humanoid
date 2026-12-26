@@ -17,6 +17,11 @@ function tick(){if(!running)return;let now=vs[0].currentTime;render(now);for(con
 play.onclick=async()=>{if(running){seek(vs[0].currentTime);return}if(t>=END-.015)seek(0);running=true;play.textContent='暂停';try{await Promise.all(vs.map(v=>v.play()));if(running)tick()}catch(e){if(running){stop();error.textContent='未能播放视频，请在支持 MP4 的浏览器中打开。'}}};time.oninput=()=>seek(+time.value);document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>seek(+b.dataset.t));new ResizeObserver(()=>render(t)).observe(document.querySelector('.grid'));render(t);
 Promise.all(vs.map(v=>new Promise((ok,bad)=>{v.addEventListener('error',bad,{once:true});if(v.readyState>=1)ok();else v.addEventListener('loadedmetadata',ok,{once:true})}))).then(()=>{ready=true;seek(t);play.disabled=false}).catch(()=>{error.textContent='视频未能载入。请用支持 H.264 MP4 的浏览器打开本页。'});
 if(location.hash==='#slide' && parent!==window){
+  window.addEventListener('message', event => {
+    const speed = event.data?.geronoPlaybackRate;
+    if (event.source !== parent || !Number.isFinite(speed) || speed < 0.5 || speed > 4) return;
+    for (const video of vs) video.playbackRate = speed;
+  });
   document.documentElement.classList.add('slide');
   for(const header of document.querySelectorAll('.grid article header')){
     const subtitle=header.querySelector('small');

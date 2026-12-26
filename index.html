@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STTT</title>
+  <style>
+    :root {
+      --paper: #f7f3ed;
+      --paper-deep: #eee7dd;
+      --ink: #27332e;
+      --muted: #6f786f;
+      --sage: #b9cbbd;
+      --sage-dark: #53695a;
+      --coral: #d98c7d;
+      --rose: #efd8d2;
+      --cream: #fffaf3;
+      --line: rgba(39, 51, 46, 0.14);
+      --shadow: 0 18px 48px rgba(68, 73, 67, 0.10);
+      --radius: 24px;
+      --serif: Georgia, "Times New Roman", "Songti SC", serif;
+      --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background-color: var(--paper);
+      font-family: var(--sans);
+      line-height: 1.65;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 72px 72px;
+      opacity: 0.23;
+      pointer-events: none;
+    }
+
+    .shell {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      counter-reset: slide;
+    }
+
+    .page-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(30px, 4.5vw, 52px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1.12;
+    }
+
+    .scene {
+      position: relative;
+      counter-increment: slide;
+      padding: 60px 0 80px;
+    }
+
+    .scene::after {
+      content: "第 " counter(slide) " 页";
+      position: absolute;
+      right: 0;
+      bottom: 8px;
+      color: var(--sage-dark);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .scene-card {
+      padding: 32px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--cream);
+      box-shadow: 0 8px 24px rgba(68, 73, 67, 0.06);
+    }
+
+    .video-heading {
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .video-heading h2 { text-wrap: balance; }
+
+    .video-scene {
+      min-height: 100svh;
+      padding: 56px 0 64px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      break-before: page;
+    }
+
+    .replay-scene { padding: 32px 0 40px; }
+    .replay-scene .video-heading { margin-bottom: 18px; }
+    .replay-scene .gerono-note { margin-top: 8px; }
+    .replay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .replay-grid figure { margin: 0; }
+    .replay-grid figcaption {
+      margin-bottom: 10px;
+      text-align: center;
+      font: 500 24px var(--serif);
+    }
+    .replay-scene video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      background: var(--paper-deep);
+    }
+
+    .replay-scene > video {
+      max-width: max(640px, calc((100svh - 190px) * 16 / 9));
+      margin: 0 auto;
+    }
+
+    @media (max-width: 800px) {
+      .replay-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .video-scene { padding: 32px 0; }
+    }
+
+    #baselines { padding: 36px 0 44px; }
+    #baselines .gerono-note { margin-top: 12px; font-size: 18px; }
+    .baseline-table {
+      width: min(1168px, 100%);
+      margin: 0 auto;
+      padding: 0;
+      border-spacing: 0;
+      overflow: hidden;
+      text-align: left;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    .baseline-table :is(th, td) { padding: clamp(12px, 1.8vh, 20px) 24px; }
+    .baseline-table th { text-align: left; font-weight: 600; }
+    .baseline-table thead { background: var(--sage); }
+    .baseline-table [scope="rowgroup"] {
+      width: 19%;
+      color: var(--sage-dark);
+      background: var(--paper);
+    }
+    .baseline-table [scope="row"] { width: 29%; }
+    .baseline-table tbody + tbody tr:first-child > * { border-top: 1px solid var(--sage); }
+    .baseline-table tr + tr > * { border-top: 1px solid var(--line); }
+    @media (max-width: 900px) {
+      .baseline-table, #baselines .gerono-note { font-size: 16px; }
+      .baseline-table :is(th, td) { padding: 12px; }
+    }
+    @media (max-width: 640px) {
+      .baseline-table :is(thead th:first-child, [scope="rowgroup"]) { display: none; }
+      .baseline-table [scope="row"] { width: 38%; }
+      .baseline-table :is(th, td) { padding: 10px; }
+    }
+
+    .baseline-player {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 232px;
+      align-items: center;
+      gap: 20px;
+      width: min(100%, 1320px, max(960px, calc((100svh - 190px) * 16 / 9 + 252px)));
+      margin: 0 auto;
+    }
+    .baseline-playlist {
+      display: grid;
+      gap: 4px;
+      padding: 16px;
+    }
+    .baseline-playlist h3 {
+      margin: 0 10px 4px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--sage-dark);
+    }
+    .baseline-playlist h3:not(:first-child) {
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .baseline-playlist button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: left;
+      font: 500 17px/1.3 var(--sans);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .baseline-playlist button:hover { background: var(--paper-deep); }
+    .baseline-playlist button[aria-pressed="true"] {
+      background: var(--sage-dark);
+      color: var(--cream);
+      font-weight: 600;
+    }
+    @media (max-width: 920px) {
+      .baseline-player { grid-template-columns: 1fr; gap: 12px; }
+      .baseline-playlist { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; }
+      .baseline-playlist h3, .baseline-playlist button:first-of-type { grid-column: 1 / -1; }
+      .baseline-playlist button { font-size: 16px; }
+    }
+
+    .architecture-scene {
+      --fg: var(--ink);
+      --border: var(--line);
+      --surface: var(--cream);
+      --accent: var(--sage-dark);
+      --success: var(--sage);
+      min-height: 100svh;
+      padding: 44px 0 48px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      break-before: page;
+    }
+
+    .architecture-scene .video-heading { margin-bottom: 18px; }
+    .architecture-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .architecture-panel { min-width: 0; padding: 20px; }
+    .arch-scroll { overflow-x: auto; }
+    .arch-svg {
+      display: block;
+      width: 100%;
+      min-width: 600px;
+      height: auto;
+      color: var(--fg);
+      font-family: var(--sans);
+      letter-spacing: 0;
+    }
+    .arch-node {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1.5;
+    }
+    .arch-train { fill: var(--success); stroke: var(--accent); }
+    .arch-loss { stroke: var(--accent); }
+    .arch-edge {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 1.6;
+      stroke-linejoin: round;
+    }
+    .arch-feedback {
+      stroke: var(--accent);
+      stroke-dasharray: 6 5;
+    }
+    .arch-label { fill: currentColor; font-size: 17px; font-weight: 600; }
+    .arch-sub { fill: var(--muted); font-size: 14px; }
+
+    @media (max-width: 1100px) {
+      .architecture-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .architecture-scene { padding: 32px 0; }
+      .architecture-panel { padding: 16px; }
+    }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .architecture-grid {
+      grid-template-columns: 1fr;
+      width: 100%;
+      max-width: 1168px;
+      margin: 0 auto;
+    }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .architecture-panel { padding: 24px; }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .arch-svg { min-width: 920px; }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .arch-label { font-size: 20px; font-weight: 500; }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .arch-sub { font-size: 17px; }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .arch-edge { stroke-width: 1.8; }
+    :is(#slam-task, #lora-adaptation, #adaptation-structures) .arch-node { stroke-width: 1.6; }
+
+    .walk-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .walk-grid article { min-width:0; padding:clamp(14px,1.7vw,26px); }
+    .walk-grid h3 { margin:0; font:500 24px var(--serif); text-align:center; }
+    .walk-grid p { margin:0; color:var(--sage-dark); text-align:center; }
+    .walk-fig { display:block; width:100%; height:auto; margin:10px 0; }
+    .walk-fig text { font-family:var(--sans); font-size:15px; fill:var(--ink); }
+    @media (max-width:800px) { .walk-grid { grid-template-columns:1fr; } .walk-fig { max-width:400px; margin-inline:auto; } }
+    .gerono-figure { width:min(720px,100%); margin:0 auto; text-align:center; }
+    .gerono-figure img { display:block; width:100%; height:auto; }
+    .gerono-note { margin:18px auto 0; text-align:center; color:var(--sage-dark); }
+    .progress-view { display:block; width:100%; max-width:1320px; height:590px; margin:0 auto; border:0; }
+    #gerono-progress .video-heading { margin-bottom:14px; }
+    #gerono-progress .gerono-note { margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+
+    <section class="scene architecture-scene" id="slam-task" aria-labelledby="task-title">
+      <header class="video-heading">
+        <h1 class="page-title" id="task-title">速度指令校准</h1>
+      </header>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+        <g id="walk-ground">
+          <path d="M16 154H320 M34 149v10" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+          <path d="M271 27v131" fill="none" stroke="var(--sage-dark)" stroke-dasharray="4 4"/>
+          <text x="271" y="19" text-anchor="middle">目标线</text><text x="34" y="182" text-anchor="middle">起点</text>
+        </g>
+        <g id="walk-body" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="5" cy="-49" r="9"/><path d="M4 -39 0 0 M-12 -12 3 -29 16 -15 24 -20"/>
+        </g>
+        <g id="walk-legs" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M0 0 -6 26 -24 55 -17 58 M0 0 18 25 10 58h10"/>
+        </g>
+        <g id="walk-robot"><use href="#walk-body"/><use href="#walk-legs"/></g>
+        <g id="walk-pack"><rect x="-17" y="-35" width="15" height="20" rx="2" fill="var(--coral)" stroke="currentColor" stroke-width="1.5"/></g>
+      </defs></svg>
+      <div class="walk-grid">
+        <article class="scene-card"><h3>空载</h3>
+          <svg class="walk-fig" viewBox="0 0 340 202" role="img" aria-label="空载机器人按 Planner 给出的动作行走，身体到达目标线。"><use href="#walk-ground"/><path d="M34 154H271" stroke="var(--sage-dark)" stroke-width="3"/><use href="#walk-robot" transform="translate(271 95)"/><circle cx="271" cy="154" r="4" fill="var(--sage-dark)"/></svg>
+          <p>按原步态走到目标线</p>
+        </article>
+        <article class="scene-card"><h3>3 kg · OAT</h3>
+          <svg class="walk-fig" viewBox="0 0 340 202" role="img" aria-label="负重后按原姿态行走，但身体未到目标线。"><use href="#walk-ground"/><path d="M34 154H157" stroke="var(--sage-dark)" stroke-width="3"/><g transform="translate(157 95)"><use href="#walk-robot"/><use href="#walk-pack"/></g><circle cx="157" cy="154" r="4" fill="var(--ink)"/><path d="M157 163v7h114v-7" fill="none" stroke="var(--coral)" stroke-width="2"/></svg>
+          <p>跟上了原姿态，却没走够距离</p>
+        </article>
+        <article class="scene-card"><h3>3 kg · OAT + STTT</h3>
+          <svg class="walk-fig" viewBox="0 0 340 202" role="img" aria-label="相同负重下，Planner 调整步态，身体更接近目标线。"><use href="#walk-ground"/><path d="M34 154H253" stroke="var(--sage-dark)" stroke-width="3"/><g transform="translate(253 95)"><use href="#walk-body" transform="rotate(8)"/><use href="#walk-legs" transform="scale(1.22 1)"/><use href="#walk-pack" transform="rotate(8)"/></g><circle cx="253" cy="154" r="4" fill="var(--sage-dark)"/></svg>
+          <p>Planner 调整步态，走得更接近目标线</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="scene video-scene" id="gerono" aria-labelledby="gerono-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="gerono-title">八字: Gerono</h2>
+      </header>
+      <figure class="gerono-figure">
+        <img src="./figures/gerono-path.svg" width="520" height="310" alt="虚线为闭合八字轨迹，沿线箭头标出行进方向。">
+        <figcaption class="gerono-note">假设机器人能完美遵守速度指令，从轨迹反推速度指令组</figcaption>
+      </figure>
+    </section>
+
+    <section class="scene video-scene" id="gerono-progress" aria-labelledby="progress-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="progress-title">八字进度对照</h2>
+        <p class="gerono-note">蓝色箭头: 此刻目标 | 橙色箭头: 机器人</p>
+      </header>
+      <iframe class="progress-view" title="三组视频与俯视轨迹同步回放" loading="lazy"
+        src="./interactive/gerono_progress.html#slide"></iframe>
+    </section>
+    <script>
+      const progressView = document.querySelector('#gerono-progress iframe');
+      window.addEventListener('message', event => {
+        const height = event.data?.geronoSlideHeight;
+        if (event.source === progressView.contentWindow && Number.isFinite(height) && height > 0)
+          progressView.style.height = `${Math.ceil(height)}px`;
+      });
+    </script>
+
+    <section class="scene video-scene replay-scene" id="gerono-replays" aria-labelledby="replays-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="replays-title">三圈八字测试</h2>
+        <p class="gerono-note" id="replays-note">每段视频中，左屏在校准时先练左转，右屏先练右转。测试时两组都背负 3 kg 偏载，策略已冻结。</p>
+      </header>
+      <div class="replay-grid">
+        <figure id="gerono-left-first">
+          <figcaption id="left-first-title">测试时先左转</figcaption>
+          <video controls playsinline preload="metadata" aria-labelledby="left-first-title" aria-describedby="replays-note"
+            src="./videos/gerono/G1_left_first.mp4">
+            <a href="./videos/gerono/G1_left_first.mp4">打开先左转的测试视频</a>
+          </video>
+        </figure>
+        <figure id="gerono-right-first">
+          <figcaption id="right-first-title">测试时先右转</figcaption>
+          <video controls playsinline preload="metadata" aria-labelledby="right-first-title" aria-describedby="replays-note"
+            src="./videos/gerono/G1_right_first.mp4">
+            <a href="./videos/gerono/G1_right_first.mp4">打开先右转的测试视频</a>
+          </video>
+        </figure>
+      </div>
+    </section>
+
+    <section class="scene video-scene" id="baselines" aria-labelledby="baselines-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="baselines-title">G1 速度跟踪的 7 组基线</h2>
+        <p class="gerono-note" id="baselines-protocol">空载和左侧偏载 3 kg 时，各策略均执行相同的 18 组速度指令（E1–E5），测试期间权重冻结。</p>
+      </header>
+      <table class="scene-card baseline-table" aria-labelledby="baselines-title" aria-describedby="baselines-protocol">
+        <thead>
+          <tr><th scope="col">对照类别</th><th scope="col">基线策略</th><th scope="col">本次测试使用的配置</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="rowgroup" rowspan="3">通用行走</th>
+            <th scope="row">Unitree RL Mjlab</th>
+            <td>Unitree 发布的 G1 速度跟踪策略（v0）</td>
+          </tr>
+          <tr>
+            <th scope="row">Holosoma PPO</th>
+            <td>用 PPO 训练的 G1 行走策略</td>
+          </tr>
+          <tr>
+            <th scope="row">Holosoma FastSAC</th>
+            <td>用 FastSAC 训练的 G1 行走策略</td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr>
+            <th scope="rowgroup" rowspan="2">扰动观测</th>
+            <th scope="row">ADAPT Baseline</th>
+            <td>策略不接收外部扰动估计</td>
+          </tr>
+          <tr>
+            <th scope="row">ADAPT</th>
+            <td>策略额外接收动量观测器（MoMo）估计的扰动</td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr>
+            <th scope="rowgroup">全身协调</th>
+            <th scope="row">FALCON</th>
+            <td>固定上肢参考姿态，执行行走指令</td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr>
+            <th scope="rowgroup">分层控制</th>
+            <th scope="row">FADA</th>
+            <td>Planner 生成参考动作，Tracker 跟踪执行，不做负载校准</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="scene video-scene replay-scene" id="baseline-videos" aria-labelledby="baseline-videos-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="baseline-videos-title">G1 基线回放</h2>
+        <p class="gerono-note" id="baseline-video-note">左屏为空载，右屏为左侧偏载 3 kg。黄色曲线表示目标轨迹。</p>
+      </header>
+      <div class="baseline-player">
+        <video id="baseline-video" controls playsinline preload="metadata"
+          aria-label="七组基线连播" aria-describedby="baseline-video-note"
+          src="./videos/baselines/G1_E5_All.mp4">
+          <a href="./videos/baselines/G1_E5_All.mp4">打开七组基线的八字测试视频</a>
+        </video>
+        <div class="scene-card baseline-playlist" role="group" aria-label="选择回放视频">
+          <h3>八字对比 · E5</h3>
+          <button type="button" aria-pressed="true" data-file="G1_E5_All.mp4">七组基线连播</button>
+          <h3>单组回放 · E1–E5</h3>
+          <button type="button" aria-pressed="false" data-file="G1_unitree_E1-E5.mp4">Unitree RL Mjlab</button>
+          <button type="button" aria-pressed="false" data-file="G1_ppo_E1-E5.mp4">Holosoma PPO</button>
+          <button type="button" aria-pressed="false" data-file="G1_fastsac_E1-E5.mp4">Holosoma FastSAC</button>
+          <button type="button" aria-pressed="false" data-file="G1_adapt_ref_E1-E5.mp4">ADAPT Baseline</button>
+          <button type="button" aria-pressed="false" data-file="G1_adapt_E1-E5.mp4">ADAPT</button>
+          <button type="button" aria-pressed="false" data-file="G1_falcon_E1-E5.mp4">FALCON</button>
+          <button type="button" aria-pressed="false" data-file="G1_fada_E1-E5.mp4">FADA</button>
+        </div>
+      </div>
+    </section>
+    <script>
+      const baselineVideo = document.querySelector('#baseline-video');
+      const playbackChoices = document.querySelectorAll('.baseline-playlist button');
+      for (const choice of playbackChoices) {
+        choice.addEventListener('click', () => {
+          if (choice.getAttribute('aria-pressed') !== 'true') {
+            for (const button of playbackChoices) {
+              button.setAttribute('aria-pressed', button === choice);
+            }
+            baselineVideo.src = new URL(choice.dataset.file, baselineVideo.src);
+            baselineVideo.setAttribute('aria-label', choice.textContent);
+          }
+          baselineVideo.play().catch(error => {
+            // Switching clips can interrupt a pending play request.
+            if (error.name !== 'AbortError') throw error;
+          });
+        });
+      }
+    </script>
+
+    <section class="scene video-scene replay-scene" id="sttt-demo" aria-labelledby="sttt-demo-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="sttt-demo-title">STTT 校准对比：左侧偏载 3 kg</h2>
+        <p class="gerono-note" id="sttt-demo-note">三组共用同一个冻结的 OAT Tracker。左屏不校准 Planner，中屏校准时先左转，右屏先右转。</p>
+      </header>
+      <video controls playsinline preload="metadata" aria-labelledby="sttt-demo-title" aria-describedby="sttt-demo-note"
+        src="./videos/calibration/G1_STTT_18.mp4">
+        <a href="./videos/calibration/G1_STTT_18.mp4">打开 STTT 三屏对比视频</a>
+      </video>
+    </section>
+
+    <section class="scene video-scene replay-scene" id="large-figure-eight" aria-labelledby="large-eight-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="large-eight-title">20 × 10 米大八字轨迹对比</h2>
+        <p class="gerono-note" id="large-eight-note">左侧偏载 3 kg，目标均速 0.60 m/s。左屏为原始策略，右屏为第 2 轮校准后冻结的 STTT（R2）。</p>
+      </header>
+      <video controls playsinline preload="metadata" aria-labelledby="large-eight-title" aria-describedby="large-eight-note"
+        src="./videos/large_trajectory/G1_Baseline_vs_STTT_R2_20x10.mp4">
+        <a href="./videos/large_trajectory/G1_Baseline_vs_STTT_R2_20x10.mp4">打开原始策略与 STTT R2 的大八字对比视频</a>
+      </video>
+    </section>
+
+    <section class="scene architecture-scene" id="lora-adaptation" aria-labelledby="lora-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="lora-title">LoRA 在线更新</h2>
+      </header>
+      <div class="architecture-grid">
+        <article class="scene-card architecture-panel">
+          <div class="arch-scroll" tabindex="0" aria-label="LoRA 在线更新架构图，可横向滚动">
+            <svg class="arch-svg" viewBox="0 0 1120 716" role="img" aria-labelledby="lora-architecture-title lora-architecture-description">
+              <title id="lora-architecture-title">LoRA 在线更新</title>
+              <desc id="lora-architecture-description">Planner 经冻结 Tracker 控制机器人。WM Loss 校准 WM LoRA，Planner Loss 更新 Planner LoRA。下图从左到右并列当前状态 Latent_t 和下一状态 Latent_t+1。推演起点由 Encoder 编码的观测与上一步的预测共同估计。Prior_Head 从上方读取 Latent_t，从左侧读取 Tracker 的本步关节指令 Action_t，预测 Latent_t+1。本体 Decoder 从该状态预测下一时刻的本体状态；继续推演时，该状态与下一步的新动作送入同一个 Prior_Head。下方的 ∥ 表示将当前状态特征与归一化的本步动作拼接，送入运动 Decoder 预测本步位移和转角。Prior_Head 和运动 Decoder 使用 LoRA，Encoder 和本体 Decoder 冻结。</desc>
+              <defs>
+                <marker id="lora-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--muted)"/>
+                </marker>
+                <marker id="lora-update-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--accent)"/>
+                </marker>
+              </defs>
+
+              <g class="arch-edge" marker-end="url(#lora-arrow)">
+                <path d="M 216 100 H 420"/>
+                <path d="M 596 100 H 680"/>
+                <path d="M 856 100 H 904"/>
+                <path d="M 638 100 V 316"/>
+                <path d="M 558 352 H 440"/>
+                <path d="M 718 352 H 758"/>
+                <path d="M 992 136 V 300"/>
+              </g>
+              <g class="arch-edge arch-feedback" marker-end="url(#lora-update-arrow)">
+                <path d="M 128 300 V 136"/>
+                <path d="M 758 376 H 718"/>
+              </g>
+              <circle cx="638" cy="100" r="3" fill="var(--muted)"/>
+              <g class="arch-edge" stroke-dasharray="6 5">
+                <path d="M 558 388 V 420 L 40 444"/>
+                <path d="M 718 388 V 420 L 1080 444"/>
+              </g>
+              <rect class="arch-node" x="40" y="444" width="1040" height="256" rx="12" style="fill: none; stroke-dasharray: 6 5"/>
+
+              <g text-anchor="middle">
+                <text class="arch-sub" x="318" y="80">S_predict</text>
+                <text class="arch-sub" x="638" y="80">Action</text>
+                <rect class="arch-node arch-train" x="40" y="64" width="176" height="72" rx="12"/>
+                <text class="arch-label" x="128" y="100" dominant-baseline="central">Planner + LoRA</text>
+                <rect class="arch-node" x="420" y="64" width="176" height="72" rx="12"/>
+                <text class="arch-label" x="508" y="90" dominant-baseline="central">Tracker</text>
+                <text class="arch-sub" x="508" y="116" dominant-baseline="central">冻结</text>
+                <rect class="arch-node" x="680" y="64" width="176" height="72" rx="12"/>
+                <text class="arch-label" x="768" y="100" dominant-baseline="central">Physic / Sim</text>
+                <rect class="arch-node" x="904" y="64" width="176" height="72" rx="12"/>
+                <text class="arch-label" x="992" y="100" dominant-baseline="central">SLAM</text>
+
+                <rect class="arch-node arch-loss" x="40" y="300" width="400" height="104" rx="12"/>
+                <text class="arch-label" x="240" y="322" dominant-baseline="central">Planner Loss</text>
+                <text class="arch-sub" x="240" y="350" dominant-baseline="central">½ ‖e + Jd‖<tspan baseline-shift="sub" font-size="70%">W</tspan>²</text>
+                <text class="arch-sub" x="240" y="377" dominant-baseline="central">+ λ L<tspan baseline-shift="sub" font-size="70%">keep</tspan> + (γ/2) ‖d‖²</text>
+                <rect class="arch-node arch-train" x="558" y="316" width="160" height="72" rx="12"/>
+                <text class="arch-label" x="638" y="352" dominant-baseline="central">WM + LoRA</text>
+                <rect class="arch-node arch-loss" x="758" y="300" width="322" height="104" rx="12"/>
+                <text class="arch-label" x="919" y="322" dominant-baseline="central">WM Loss</text>
+                <text class="arch-sub" x="919" y="350" dominant-baseline="central">L<tspan baseline-shift="sub" font-size="70%">body</tspan> + L<tspan baseline-shift="sub" font-size="70%">motion</tspan></text>
+                <text class="arch-sub" x="919" y="377" dominant-baseline="central">+ w<tspan baseline-shift="sub" font-size="70%">act</tspan> L<tspan baseline-shift="sub" font-size="70%">action</tspan></text>
+
+              </g>
+              <svg x="52" y="448" width="1016" height="248" viewBox="0 0 840 222" text-anchor="middle">
+                <g class="arch-edge" marker-end="url(#lora-arrow)">
+                  <path d="M 145 52 H 220"/>
+                  <path d="M 280 73 V 100"/>
+                  <path d="M 400 100 V 73"/>
+                  <path d="M 225 122 H 268"/>
+                  <path d="M 460 52 H 525"/>
+                  <path d="M 669 52 H 705"/>
+                  <path d="M 470 190 H 525"/>
+                  <path d="M 669 190 H 705"/>
+                </g>
+                <rect class="arch-node" x="17" y="31" width="128" height="42" rx="7"/>
+                <rect class="arch-node" x="220" y="31" width="240" height="42" rx="21"/>
+                <path d="M 340 32 V 72" stroke="var(--border)" stroke-width="1.5"/>
+                <rect class="arch-node" x="525" y="31" width="144" height="42" rx="7"/>
+                <rect class="arch-node arch-loss" x="268" y="100" width="144" height="44" rx="7"/>
+                <rect class="arch-node arch-loss" x="525" y="168" width="144" height="44" rx="7"/>
+                <g fill="currentColor" font-size="17" dominant-baseline="middle">
+                  <text x="81" y="45">Encoder</text>
+                  <text x="280" y="52">Latent<tspan baseline-shift="sub" font-size="12">t</tspan></text>
+                  <text x="400" y="52">Latent<tspan baseline-shift="sub" font-size="12">t+1</tspan></text>
+                  <text x="597" y="45">Proprio Decoder</text>
+                  <text x="717" y="52" text-anchor="start">Proprio state<tspan baseline-shift="sub" font-size="12">t+1</tspan></text>
+                  <text x="187" y="122">Action<tspan baseline-shift="sub" font-size="12">t</tspan></text>
+                  <text x="340" y="115">Prior_Head</text>
+                  <text x="400" y="190">Latent<tspan baseline-shift="sub" font-size="12">t</tspan> ∥ Action<tspan baseline-shift="sub" font-size="12">t</tspan></text>
+                  <text x="597" y="183">Motion Decoder</text>
+                  <text x="717" y="190" text-anchor="start">Δx, Δy, Δyaw</text>
+                </g>
+                <g fill="var(--muted)" font-size="12" dominant-baseline="middle">
+                  <text x="81" y="63">Frozen</text>
+                  <text x="597" y="63">Frozen</text>
+                  <text x="340" y="134">LoRA</text>
+                  <text x="597" y="202">LoRA</text>
+                </g>
+              </svg>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="scene architecture-scene" id="adaptation-structures" aria-labelledby="structures-title">
+      <header class="video-heading">
+        <h2 class="page-title" id="structures-title">三种适应结构</h2>
+      </header>
+      <div class="architecture-grid">
+        <article class="scene-card architecture-panel">
+          <div class="arch-scroll" tabindex="0" aria-label="LoRA、FiLM 和 πres 的极简结构图，可横向滚动">
+            <svg class="arch-svg" viewBox="0 0 1120 380" role="img" aria-labelledby="structures-diagram-title structures-diagram-description">
+              <title id="structures-diagram-title">LoRA、FiLM 与 πres</title>
+              <desc id="structures-diagram-description">三个简化结构从左至右排列。LoRA 将冻结的 W 分支与可训练的低秩 A、B 分支相加。FiLM 根据条件 z 生成 γ、β，对特征 h 做缩放和平移。πres 在冻结 Planner 的输出 S 上叠加修正 ΔS，得到 S′。绿色表示可训练模块。</desc>
+              <defs>
+                <marker id="structures-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--muted)"/>
+                </marker>
+              </defs>
+
+              <g id="structure-lora" role="group" aria-label="LoRA">
+                <text class="arch-label" x="176" y="48" text-anchor="middle">LoRA</text>
+                <g class="arch-edge" marker-end="url(#structures-arrow)">
+                  <path d="M 40 194 H 100"/>
+                  <path d="M 212 194 H 269"/>
+                  <path d="M 303 194 H 330"/>
+                  <path d="M 60 194 V 290 H 96"/>
+                  <path d="M 164 290 H 188"/>
+                  <path d="M 256 290 H 286 V 211"/>
+                </g>
+                <circle cx="60" cy="194" r="3" fill="var(--muted)"/>
+                <rect class="arch-node" x="100" y="162" width="112" height="64" rx="12"/>
+                <rect class="arch-node arch-train" x="96" y="262" width="68" height="56" rx="12"/>
+                <rect class="arch-node arch-train" x="188" y="262" width="68" height="56" rx="12"/>
+                <circle class="arch-node" cx="286" cy="194" r="17"/>
+                <g text-anchor="middle" dominant-baseline="central">
+                  <text class="arch-label" x="24" y="194">x</text>
+                  <text class="arch-label" x="156" y="184">W</text>
+                  <text class="arch-sub" x="156" y="210">冻结</text>
+                  <text class="arch-label" x="130" y="290">A</text>
+                  <text class="arch-label" x="222" y="290">B</text>
+                  <text class="arch-label" x="286" y="194">+</text>
+                  <text class="arch-label" x="344" y="194">y</text>
+                </g>
+              </g>
+
+              <g id="structure-film" role="group" aria-label="FiLM">
+                <text class="arch-label" x="560" y="48" text-anchor="middle">FiLM</text>
+                <g class="arch-edge" marker-end="url(#structures-arrow)">
+                  <path d="M 424 170 H 488"/>
+                  <path d="M 560 202 V 258"/>
+                  <path d="M 424 290 H 488"/>
+                  <path d="M 632 290 H 696"/>
+                </g>
+                <rect class="arch-node arch-train" x="488" y="138" width="144" height="64" rx="12"/>
+                <rect class="arch-node" x="488" y="258" width="144" height="64" rx="12"/>
+                <g text-anchor="middle" dominant-baseline="central">
+                  <text class="arch-label" x="408" y="170">z</text>
+                  <text class="arch-label" x="560" y="170">FiLM</text>
+                  <text class="arch-label" x="408" y="290">h</text>
+                  <text class="arch-label" x="560" y="290">γ ⊙ h + β</text>
+                  <text class="arch-label" x="712" y="290">h′</text>
+                </g>
+                <text class="arch-sub" x="578" y="236">γ, β</text>
+              </g>
+
+              <g id="structure-pi-res" role="group" aria-label="πres">
+                <text class="arch-label" x="944" y="48" text-anchor="middle">π<tspan baseline-shift="sub" font-size="14">res</tspan></text>
+                <g class="arch-edge" marker-end="url(#structures-arrow)">
+                  <path d="M 808 194 H 860"/>
+                  <path d="M 972 194 H 1027"/>
+                  <path d="M 1061 194 H 1080"/>
+                  <path d="M 828 194 V 290 H 860"/>
+                  <path d="M 972 290 H 1044 V 211"/>
+                </g>
+                <circle cx="828" cy="194" r="3" fill="var(--muted)"/>
+                <rect class="arch-node" x="860" y="162" width="112" height="64" rx="12"/>
+                <rect class="arch-node arch-train" x="860" y="262" width="112" height="56" rx="12"/>
+                <circle class="arch-node" cx="1044" cy="194" r="17"/>
+                <g text-anchor="middle" dominant-baseline="central">
+                  <text class="arch-label" x="792" y="194">o</text>
+                  <text class="arch-label" x="916" y="184">Planner</text>
+                  <text class="arch-sub" x="916" y="210">冻结</text>
+                  <text class="arch-label" x="916" y="290">π<tspan baseline-shift="sub" font-size="14">res</tspan></text>
+                  <text class="arch-label" x="1044" y="194">+</text>
+                  <text class="arch-label" x="1098" y="194">S′</text>
+                </g>
+                <text class="arch-sub" x="999" y="174" text-anchor="middle">S</text>
+                <text class="arch-sub" x="1058" y="254">ΔS</text>
+              </g>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </section>
+
+
+  </div>
+</body>
+</html>

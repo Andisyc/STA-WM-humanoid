@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 310">
+  <title>Gerono 八字与行进方向</title>
+  <defs>
+    <path id="quarter" d="M260 155 Q298 193 317.16 210.18 T358.4 243.3 Q381 259 402.7 264.85 Q418 269 432 265.28 Q445 262 454.75 252.75 Q465 243 470.29 231.69 Q486.27 200 486.27 155"/>
+    <path id="arrow" d="M-9 0H5 M0-4l6 4-6 4" fill="none" stroke="#aa5140" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <g fill="none" stroke="#53695a" stroke-width="2.5" stroke-dasharray="6 5">
+    <use href="#quarter"/><use href="#quarter" transform="translate(0 310) scale(1 -1)"/>
+    <use href="#quarter" transform="translate(520 0) scale(-1 1)"/><use href="#quarter" transform="translate(520 310) scale(-1 -1)"/>
+  </g>
+  <g>
+    <use href="#arrow" transform="translate(317 210) rotate(42)"/>
+    <use href="#arrow" transform="translate(486.27 155) rotate(-90)"/>
+    <use href="#arrow" transform="translate(358.4 66.7) rotate(146)"/>
+    <use href="#arrow" transform="translate(203 210) rotate(138)"/>
+    <use href="#arrow" transform="translate(33.73 155) rotate(-90)"/>
+    <use href="#arrow" transform="translate(161.6 66.7) rotate(34)"/>
+  </g>
+</svg>
